@@ -161,9 +161,11 @@ class GimyParser(
             GimyLayout.CARD -> parseCardRoutes(doc)
             GimyLayout.POSTER -> parsePosterRoutes(doc)
         }
-        val sorted = groups.sortedWith(compareByDescending { g ->
-            val i = stabilityOrder.indexOfFirst { g.sourceName.contains(it) }; if (i >= 0) stabilityOrder.size - i else -1
-        })
+        val sorted = groups
+            .map { if (it.sourceName.contains(UNDECODABLE_LINE)) it.copy(linePriority = LAST_PRIORITY) else it }
+            .sortedWith(compareBy<EpisodeGroup> { it.linePriority ?: 0 }.thenByDescending { g ->
+                val i = stabilityOrder.indexOfFirst { g.sourceName.contains(it) }; if (i >= 0) stabilityOrder.size - i else -1
+            })
         @Suppress("DEPRECATION")
         return VodDetail(
             Vod(vodId, sourceType, title, cover, category, year, status,
@@ -226,7 +228,16 @@ class GimyParser(
         Regex("$key[：:]\\s*(.+?)(?=\\s+\\S+[：:]|$)").find(text)?.groupValues?.get(1)?.trim() ?: ""
 
     private companion object {
-        val stabilityOrder = listOf("順暢", "無盡", "極速", "高清", "騰訊", "藍光", "4K", "優質", "非凡")
+        /**
+         * 這條線路的播放資料是 `qsvip-…` 代碼，不是網址，App 解不開（2026-12-28 兩站抽到的
+         * 46 部全部如此）。仍然保留在清單裡，只是固定排最後，讓使用者不必先等它失敗。
+         */
+        const val UNDECODABLE_LINE = "藍光"
+
+        /** 要大於 VodRepositoryImpl.rankEpisodeGroups 給未列名線路的 99，合併其他來源後才仍在最後。 */
+        const val LAST_PRIORITY = 100
+
+        val stabilityOrder = listOf("順暢", "無盡", "極速", "高清", "騰訊", "4K", "優質", "非凡")
     }
 }
 

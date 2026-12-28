@@ -122,6 +122,27 @@ class GimyPosterLayoutTest {
     }
 
     /**
+     * 「藍光線路」給的是 `qsvip-…` 代碼而不是網址，排在前面的話使用者要先等它播放失敗才會換線。
+     * 「電光雲」不在穩定度清單裡，用來確認它連沒列名的線路都要讓。
+     */
+    @Test fun `ranks the undecodable bluray line after every other line`() {
+        val html = """
+            <html><body><h1>某部劇</h1><div class="block">
+              <div class="route-title">藍光線路 ᴴᴰ</div>
+              <div class="eps" data-route-sid="12"><a class="ep" href="/play/1-12-1.html">第01集</a></div>
+              <div class="route-title">電光雲</div>
+              <div class="eps" data-route-sid="5"><a class="ep" href="/play/1-5-1.html">第01集</a></div>
+              <div class="route-title">優質雲</div>
+              <div class="eps" data-route-sid="3"><a class="ep" href="/play/1-3-1.html">第01集</a></div>
+            </div></body></html>
+        """.trimIndent()
+        val lines = posterParser.parseVodDetail(Jsoup.parse(html, base), 1L, base).episodes
+        assertThat(lines.map { it.sourceName }).containsExactly("優質雲", "電光雲", "藍光線路").inOrder()
+        // 合併其他來源後會依 linePriority 重排；沒列名的線路是 99，要比它大才會留在最後。
+        assertThat(lines.last().linePriority).isGreaterThan(99)
+    }
+
+    /**
      * 沒有簡介的片（AI劇 很常見）整頁最長的段落就是頁尾版權聲明，不排除的話會被當成劇情簡介顯示。
      * 頁尾文字取自 2026-12-28 的 gimyai.tw 詳情頁。
      */

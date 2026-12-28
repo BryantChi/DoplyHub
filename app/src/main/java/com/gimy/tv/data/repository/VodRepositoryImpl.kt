@@ -664,8 +664,9 @@ class VodRepositoryImpl @Inject constructor(
      *   1A. GimyMax/GimyTv top stable (順暢/無盡/極速/高清, no 雲 suffix) — historically most reliable
      *   1B. New MacCMS site lines (卧龍雲/索尼雲/...) — m3u8 direct, no encryption
      *   2.  Movieffm direct sources
-     *   3.  GimyMax/GimyTv secondary (騰訊/藍光/4K/優質/非凡)
+     *   3.  GimyMax/GimyTv secondary (騰訊/4K/優質/非凡)
      *   4.  Unknown
+     *   5.  藍光線路（GimyParser 用 linePriority 標成最後，App 解不開它的播放資料）
      *
      * Within the same tier, lines with MORE episodes win — stable-but-stale lines
      * (e.g. primary listing says "更新至 25 集" while another tier-1 line carries 30)
