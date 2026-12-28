@@ -51,10 +51,26 @@ class EndpointCandidateTest {
 
     @Test fun `poster profile maps to gimyai paths and template`() {
         val m = gimyMirrorFor("poster")
-        assertThat(m.paths.list).isEqualTo("/genre")
+        assertThat(m.paths.list).isEqualTo("/explore")
         assertThat(m.paths.detail).isEqualTo("/detail")
         assertThat(m.paths.episode).isEqualTo("/play")
         assertThat(m.layout).isEqualTo(GimyLayout.POSTER)
+    }
+
+    /**
+     * gimyai.tw 的 /genre/{id}-2.html 在電視劇、港劇、台劇會回 404，只有 /explore 每個分類都能翻頁
+     * （2026-12-28 逐一驗過 11 個分類）。第 1 頁也走 /explore，否則跟第 2 頁接不起來。
+     */
+    @Test fun `poster profile pages through the explore url`() {
+        val paths = gimyMirrorFor("poster").paths
+        assertThat(paths.listUrl("https://gimyai.tw", typeId = 2, page = 1)).isEqualTo("https://gimyai.tw/explore/2--------1---.html")
+        assertThat(paths.listUrl("https://gimyai.tw", typeId = 21, page = 3)).isEqualTo("https://gimyai.tw/explore/21--------3---.html")
+    }
+
+    @Test fun `browse profile keeps the static page url`() {
+        val paths = gimyMirrorFor("browse").paths
+        assertThat(paths.listUrl("https://gitube.tv", typeId = 20, page = 1)).isEqualTo("https://gitube.tv/browse/20.html")
+        assertThat(paths.listUrl("https://gitube.tv", typeId = 20, page = 2)).isEqualTo("https://gitube.tv/browse/20-2.html")
     }
 
     /** gitube.tv shares the card template but under entirely different path tokens. */

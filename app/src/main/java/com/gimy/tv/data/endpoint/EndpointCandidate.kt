@@ -1,5 +1,6 @@
 package com.gimy.tv.data.endpoint
 
+import com.gimy.tv.data.scraper.MacCmsListStyle
 import com.gimy.tv.data.scraper.parser.GimyLayout
 import com.gimy.tv.data.scraper.parser.GimyPaths
 
@@ -31,7 +32,10 @@ data class GimyMirror(val paths: GimyPaths, val layout: GimyLayout)
  * be worse than trying the most common template.
  */
 internal fun gimyMirrorFor(profile: String?): GimyMirror = when (profile?.trim()?.lowercase()) {
-    "poster" -> GimyMirror(GimyPaths(list = "/genre", detail = "/detail", episode = "/play"), GimyLayout.POSTER)
+    "poster" -> GimyMirror(
+        GimyPaths(list = "/explore", detail = "/detail", episode = "/play", listStyle = MacCmsListStyle.VODSHOW),
+        GimyLayout.POSTER,
+    )
     "browse" -> GimyMirror(GimyPaths(list = "/browse", detail = "/title", episode = "/watch"), GimyLayout.CARD)
     else -> GimyMirror(GimyPaths(list = "/type", detail = "/vod", episode = "/ep"), GimyLayout.CARD)
 }

@@ -55,6 +55,38 @@ class GimyPosterLayoutTest {
     }
 
     /**
+     * 2026-12 起卡片外層從 `<a class="poster">` 換成 `<article class="poster">`，連結移到片名裡。
+     * 還照舊找 `a.poster` 的話整頁是 0 筆，而且 HTTP 200、不會有任何錯誤。
+     * 片段取自 2026-12-28 的 gimyai.tw/explore/38--------1---.html 同版型頁面。
+     */
+    private val articleListHtml = """
+        <div class="grid">
+          <article class="poster">
+            <div class="poster__thumb">
+              <img src="https://imgs.1777cdn.com/upload/vod/a.webp" srcset="/pic/240/a.webp 240w" alt="新聊齋">
+              <span class="poster__status">更新至第30集</span>
+            </div>
+            <h3 class="poster__title"><a href="/detail/935844.html">新聊齋</a></h3>
+            <p class="poster__meta">張淼怡,常華森</p>
+          </article>
+          <article class="poster">
+            <div class="poster__thumb"><img src="/upload/vod/b.webp" alt="心訴"></div>
+            <h3 class="poster__title"><a href="/detail/935900.html">心訴</a></h3>
+          </article>
+        </div>
+    """.trimIndent()
+
+    @Suppress("DEPRECATION")
+    @Test fun `parses article cards whose link sits inside the title`() {
+        val r = posterParser.parseVodList(Jsoup.parse(articleListHtml, base), base, page = 1)
+        assertThat(r.items.map { it.id }).containsExactly(935844L, 935900L).inOrder()
+        assertThat(r.items[0].title).isEqualTo("新聊齋")
+        assertThat(r.items[0].status).isEqualTo("更新至第30集")
+        assertThat(r.items[0].coverUrl).isEqualTo("https://imgs.1777cdn.com/upload/vod/a.webp")
+        assertThat(r.items[1].coverUrl).isEqualTo("https://gimyai.tw/upload/vod/b.webp")
+    }
+
+    /**
      * Real structure: every route lives inside ONE div.block, each as a .route-title followed
      * by its .eps sibling. An earlier fixture gave each route its own block — it passed while
      * the real page yielded a single route with all 93 episodes merged into it.

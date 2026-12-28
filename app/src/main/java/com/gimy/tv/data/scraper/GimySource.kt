@@ -53,9 +53,7 @@ abstract class GimySource(
     override suspend fun fetchVodList(typeId: Int, page: Int): PaginatedResult<Vod> =
         withContext(Dispatchers.IO) {
             val (paths, parser) = mirror()
-            val url = if (page <= 1) "$baseUrl${paths.list}/$typeId.html"
-            else "$baseUrl${paths.list}/$typeId-$page.html"
-            parser.parseVodList(fetchDocument(url), baseUrl, page)
+            parser.parseVodList(fetchDocument(paths.listUrl(baseUrl, typeId, page)), baseUrl, page)
         }
 
     override suspend fun fetchVodDetail(vodId: Long): VodDetail =
@@ -92,7 +90,7 @@ abstract class GimySource(
             // Probe the candidate with ITS OWN profile, not the currently selected one.
             val m = gimyMirrorFor(profile)
             val probeParser = GimyParser(sourceType, m.paths, m.layout)
-            val doc = Jsoup.parse(fetchHtml("$baseUrl${m.paths.list}/2.html"), baseUrl)
+            val doc = Jsoup.parse(fetchHtml(m.paths.listUrl(baseUrl, typeId = 2, page = 1)), baseUrl)
             probeParser.parseVodList(doc, baseUrl, 1).items.size
         }.getOrDefault(0)
     }

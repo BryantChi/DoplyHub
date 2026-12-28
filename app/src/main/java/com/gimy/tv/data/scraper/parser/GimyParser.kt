@@ -1,6 +1,8 @@
 package com.gimy.tv.data.scraper.parser
 
+import com.gimy.tv.data.scraper.MacCmsListStyle
 import com.gimy.tv.data.scraper.ScraperException
+import com.gimy.tv.data.scraper.macCmsListUrl
 import com.gimy.tv.domain.model.Episode
 import com.gimy.tv.domain.model.EpisodeGroup
 import com.gimy.tv.domain.model.PaginatedResult
@@ -20,12 +22,21 @@ import org.jsoup.nodes.Document
  * [list] is used by the Source to build URLs; the parser only needs [detail] and [episode].
  */
 data class GimyPaths(
-    val list: String,      // "/type"  | "/browse" | "/genre"
+    val list: String,      // "/type"  | "/browse" | "/explore"
     val detail: String,    // "/vod"   | "/title"   | "/detail"
     val episode: String,   // "/ep"    | "/watch"   | "/play"
-    /** "/search" on most mirrors, "/find" on the poster one. Defaulted so existing
-     *  construction sites keep working. */
-)
+    /**
+     * 列表分頁網址格式。gimyai.tw 要用 [MacCmsListStyle.VODSHOW]：它的 `/genre/{id}-2.html`
+     * 在電視劇、港劇、台劇會回 404，`/explore/{id}--------{page}---.html` 才每個分類都能翻頁
+     * （2026-12-28 逐一驗過）。
+     */
+    val listStyle: MacCmsListStyle = MacCmsListStyle.STATIC,
+) {
+    fun listUrl(baseUrl: String, typeId: Int, page: Int): String = when (listStyle) {
+        MacCmsListStyle.STATIC -> macCmsListUrl(baseUrl, list, typeId, page, listStyle)
+        MacCmsListStyle.VODSHOW -> "$baseUrl$list/$typeId--------${page.coerceAtLeast(1)}---.html"
+    }
+}
 
 /**
  * Parses the Gimy "card" template shared by gimytv.me (GIMYTV) and gitube.tv (GIMYMAX).
@@ -40,7 +51,7 @@ data class GimyPaths(
  * Which template a Gimy mirror serves.
  *
  * [CARD] — gimytv.me / gitube.tv: `a.card__thumb` cards, `div.playlist-block` routes.
- * [POSTER] — gimyai.tw: `a.poster` cards, `div.block` + `.route-title` routes.
+ * [POSTER] — gimyai.tw: `.poster` cards, `div.block` + `.route-title` routes.
  *
  * Both encode the route id the same way in episode URLs (`/{token}/{vod}-{sid}-{ep}.html`),
  * so only the selectors differ — everything downstream is shared.
@@ -56,7 +67,8 @@ class GimyParser(
     private val epRegex = Regex("${Regex.escape(paths.episode)}/\\d+-(\\d+)-(\\d+)\\.html")
     private val cardSelector = when (layout) {
         GimyLayout.CARD -> "a.card__thumb[href*=${paths.detail}/]"
-        GimyLayout.POSTER -> "a.poster[href*=${paths.detail}/]"
+        // 不綁標籤名稱：2026-12 起外層從 <a class="poster"> 換成 <article class="poster">。
+        GimyLayout.POSTER -> ".poster"
     }
     private val statusSelector = when (layout) {
         GimyLayout.CARD -> "span.card__badge"
@@ -77,7 +89,9 @@ class GimyParser(
         doc.select("#stickyside, .rankings, .rank-list").remove()
         val items = mutableListOf<Vod>()
         for (card in doc.select(cardSelector)) {
-            val id = vodIdRegex.find(card.attr("href"))?.groupValues?.get(1)?.toLongOrNull() ?: continue
+            // 卡片本身就是連結，或連結包在裡面（gimyai.tw 新版放在片名上）。
+            val link = if (card.hasAttr("href")) card else card.selectFirst("a[href*=${paths.detail}/]") ?: continue
+            val id = vodIdRegex.find(link.attr("href"))?.groupValues?.get(1)?.toLongOrNull() ?: continue
             val title = card.attrText("aria-label")
                 .ifBlank { card.selectFirst("h3.poster__title")?.text().orEmpty() }
                 .ifBlank { card.selectFirst("img")?.attrText("alt").orEmpty() }
