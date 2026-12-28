@@ -471,7 +471,7 @@ class MovieffmSource @Inject constructor(
         val entries = mutableListOf<Entry>()
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
-            val url = obj.optString("url", "").replace("\\/", "/")
+            val url = ffmStreamUrl(obj)
             val type = obj.optString("type", "")
             if (url.isBlank() || type == "iframe") continue
             entries.add(Entry(obj.optInt("source", 0), url, obj.optInt("ep", 0)))
@@ -500,7 +500,7 @@ class MovieffmSource @Inject constructor(
             val episodes = mutableListOf<Episode>()
             for (j in 0 until innerArr.length()) {
                 val obj = innerArr.optJSONObject(j) ?: continue
-                val url = obj.optString("url", "").replace("\\/", "/")
+                val url = ffmStreamUrl(obj)
                 if (url.isBlank()) continue
                 val nameRaw = obj.optString("name", "${j + 1}")
                 val epNum = Regex("\\d+").find(nameRaw)?.value?.toIntOrNull() ?: (j + 1)
