@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    把 Let's Encrypt 的根憑證連同 APK 一起包進來，疊在系統憑證庫之上。
+    把 Let's Encrypt 與 Certum 的根憑證連同 APK 一起包進來，疊在系統憑證庫之上。
 
     為什麼需要：裝置的系統憑證庫是出廠時就固定的，之後幾乎不會補新的根。舊電視韌體沒有
     ISRG Root X1，較新的 Root YR / YE 則是連 2022 年的手機都沒有——憑證鏈一旦往上接不到
@@ -12,6 +12,9 @@
     「CertPathValidatorException: Trust anchor for certification path not found」。
     站台本身走 Google Trust Services 的舊根所以毫無異狀，只有播放掛掉，很容易誤判成播放器問題。
 
+    Certum Trusted Root CA 是 2026-12-28 追進來的：「無盡雲」「閃電雲」的 CDN（gghhij.com、
+    ppqrrs.com、qqqrst.com）改由它簽發，而 AOSP 到 Android 14 才內建這張根，13 以下都沒有。
+
     注意是「加上去」而不是「取代」：system 這條留著，系統原本信任的 CA 全部照舊有效。
 -->
 <network-security-config>
@@ -22,6 +25,7 @@
             <certificates src="@raw/isrg_root_x2" />
             <certificates src="@raw/isrg_root_yr" />
             <certificates src="@raw/isrg_root_ye" />
+            <certificates src="@raw/certum_trusted_root_ca" />
         </trust-anchors>
     </base-config>
 </network-security-config>
