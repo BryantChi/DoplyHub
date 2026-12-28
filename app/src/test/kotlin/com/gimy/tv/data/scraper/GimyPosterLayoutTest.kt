@@ -122,6 +122,65 @@ class GimyPosterLayoutTest {
     }
 
     /**
+     * 綜藝詳情頁的線路名不在集數前面，而是放在另一區的切換按鈕，靠編號對應。
+     * 認不得的話整部片會變成沒有線路（2026-12-28 抽到的 12 部綜藝全部如此）。
+     */
+    @Test fun `reads route names from the switch buttons when episodes have no title`() {
+        val html = """
+            <html><body><h1>某綜藝</h1>
+              <section class="block"><div class="sources route-chips">
+                <button type="button" class="source is-active" data-route-switch="6" data-line-name>藍光線路<span class="hd">HD</span></button>
+                <button type="button" class="source" data-route-switch="3" data-line-name>優質雲</button>
+              </div></section>
+              <section class="block"><div class="eps-all">
+                <div class="eps episodes-route is-wide active" data-route-sid="6"><a class="ep" href="/play/934608-6-1.html">20261204先導片</a></div>
+                <div class="eps episodes-route is-wide" data-route-sid="3">
+                  <a class="ep" href="/play/934608-3-1.html">20261204先導片</a>
+                  <a class="ep" href="/play/934608-3-2.html">20261208花絮特輯</a>
+                </div>
+              </div></section>
+            </body></html>
+        """.trimIndent()
+        val lines = posterParser.parseVodDetail(Jsoup.parse(html, base), 934608L, base).episodes
+        assertThat(lines.map { it.sourceName to it.sourceId }).containsExactly("優質雲" to 3, "藍光線路" to 6).inOrder()
+        assertThat(lines.first().episodes.map { it.title }).containsExactly("20261204先導片", "20261208花絮特輯").inOrder()
+    }
+
+    /** 只有一條線路的片，站方整頁都不寫線路名，仍然要能播。 */
+    @Test fun `keeps the only route even when the page never names it`() {
+        val html = """
+            <html><body><h1>天堂執法者第八季</h1>
+              <section class="block" data-eps-auto><div class="eps-auto">
+                <div class="eps episodes-route is-open" data-route-sid="1">
+                  <a class="ep" href="/play/939814-1-1.html">01</a>
+                  <a class="ep" href="/play/939814-1-2.html">02</a>
+                </div>
+              </div></section>
+            </body></html>
+        """.trimIndent()
+        val line = posterParser.parseVodDetail(Jsoup.parse(html, base), 939814L, base).episodes.single()
+        assertThat(line.sourceName).isEqualTo("線路1")
+        assertThat(line.episodes.map { it.playUrl }).containsExactly("/play/939814-1-1.html", "/play/939814-1-2.html").inOrder()
+    }
+
+    /** 「自動模式」區塊會把其中一條線路再列一次，不能因此多出一條沒有名稱的重複線路。 */
+    @Test fun `ignores the auto mode copy of a named route`() {
+        val html = """
+            <html><body><h1>傳世</h1><section class="block" data-eps-auto>
+              <div class="eps-auto"><div class="eps" data-route-sid="1"><a class="ep" href="/play/139439-1-1.html">第01集</a></div></div>
+              <div class="eps-all">
+                <h3 class="route-title">優質雲</h3>
+                <div class="eps" data-route-sid="2"><a class="ep" href="/play/139439-2-1.html">01</a></div>
+                <h3 class="route-title">墨都雲</h3>
+                <div class="eps" data-route-sid="1"><a class="ep" href="/play/139439-1-1.html">第01集</a></div>
+              </div>
+            </section></body></html>
+        """.trimIndent()
+        val lines = posterParser.parseVodDetail(Jsoup.parse(html, base), 139439L, base).episodes
+        assertThat(lines.map { it.sourceName }).containsExactly("優質雲", "墨都雲").inOrder()
+    }
+
+    /**
      * 「藍光線路」給的是 `qsvip-…` 代碼而不是網址，排在前面的話使用者要先等它播放失敗才會換線。
      * 「電光雲」不在穩定度清單裡，用來確認它連沒列名的線路都要讓。
      */

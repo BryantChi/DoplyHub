@@ -11,6 +11,7 @@ import com.gimy.tv.domain.model.Vod
 import com.gimy.tv.domain.model.VodDetail
 import com.gimy.tv.domain.util.parseEpisodeStatus
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 
 /**
  * Path tokens that differ between Gimy mirrors running the same HTML template.
@@ -195,22 +196,33 @@ class GimyParser(
      * POSTER: every route sits inside a single block as a `.route-title` followed by its
      * `.eps[data-route-sid]` sibling. Iterating blocks here would collapse all routes into
      * one group carrying every episode, so the episode container is the anchor instead.
+     *
+     * 線路名有三種放法（2026-12-28 實測）：集數前面的 `.route-title`（多數影片）、另一區的
+     * 切換按鈕（綜藝）、完全不寫（只有一條線路的片）。前兩種都找不到名稱的容器，在多線路的
+     * 頁面是「自動模式」重複列出的同一條線路，要略過；整頁都沒有名稱時才是第三種。
      */
     private fun parsePosterRoutes(doc: Document): List<EpisodeGroup> {
-        val groups = mutableListOf<EpisodeGroup>()
-        for (eps in doc.select(".eps[data-route-sid]")) {
-            val sId = eps.attr("data-route-sid").toIntOrNull() ?: continue
-            val title = eps.previousElementSibling()
-                ?.takeIf { it.hasClass("route-title") }?.ownText()
-            val name = cleanRouteName(title) ?: continue
-            val list = eps.select(episodeSelector).mapNotNull { link ->
-                val m = epRegex.find(link.attr("href")) ?: return@mapNotNull null
-                val n = m.groupValues[2].toIntOrNull() ?: return@mapNotNull null
-                Episode(n, link.text().trim(), link.attr("href"))
-            }
-            if (list.isNotEmpty()) groups.add(EpisodeGroup(name, sId, list.sortedBy { it.number }))
+        val containers = doc.select(".eps[data-route-sid]")
+        val buttonNames = doc.select("button[data-route-switch]")
+            .associate { it.attr("data-route-switch") to it.ownText() }
+        val named = containers.mapNotNull { eps ->
+            val title = eps.previousElementSibling()?.takeIf { it.hasClass("route-title") }?.ownText()
+                ?: buttonNames[eps.attr("data-route-sid")]
+            cleanRouteName(title)?.let { posterRoute(eps, it) }
         }
-        return groups
+        return named
+            .ifEmpty { containers.mapNotNull { posterRoute(it, "線路${it.attr("data-route-sid")}") } }
+            .distinctBy { it.sourceId }
+    }
+
+    private fun posterRoute(eps: Element, name: String): EpisodeGroup? {
+        val sId = eps.attr("data-route-sid").toIntOrNull() ?: return null
+        val list = eps.select(episodeSelector).mapNotNull { link ->
+            val m = epRegex.find(link.attr("href")) ?: return@mapNotNull null
+            val n = m.groupValues[2].toIntOrNull() ?: return@mapNotNull null
+            Episode(n, link.text().trim(), link.attr("href"))
+        }
+        return if (list.isEmpty()) null else EpisodeGroup(name, sId, list.sortedBy { it.number })
     }
 
     /** ownText() already skips the nested HD badge; this drops the superscript marker too. */
