@@ -121,6 +121,20 @@ class GimyPosterLayoutTest {
         assertThat(d.episodes.first { it.sourceName == "無盡雲" }.sourceId).isEqualTo(3)
     }
 
+    /**
+     * 沒有簡介的片（AI劇 很常見）整頁最長的段落就是頁尾版權聲明，不排除的話會被當成劇情簡介顯示。
+     * 頁尾文字取自 2026-12-28 的 gimyai.tw 詳情頁。
+     */
+    @Test fun `does not use the site footer as synopsis`() {
+        val html = """
+            <html><body><h1>某部AI劇</h1>
+              <div class="desc" data-desc><p>暫無簡介，敬請期待</p></div>
+              <footer class="site-footer"><div class="container"><p class="site-footer__copy">&copy; 2026 Gimy 劇迷 — 高清追劇線上看。本站不存儲、不上傳任何視頻文件，所有視頻與圖文均引用自網絡公開的第三方資源，本站僅提供索引。</p></div></footer>
+            </body></html>
+        """.trimIndent()
+        assertThat(posterParser.parseVodDetail(Jsoup.parse(html, base), 1L, base).synopsis).isEmpty()
+    }
+
     /** A card-layout parser must not silently half-read a poster page. */
     @Test fun `card layout yields nothing on a poster page`() {
         val cardParser = GimyParser(

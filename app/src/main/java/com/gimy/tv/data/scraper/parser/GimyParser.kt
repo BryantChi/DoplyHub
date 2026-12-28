@@ -152,7 +152,10 @@ class GimyParser(
         val year = (extractMeta(body, "年代") + extractMeta(body, "年份")).filter { it.isDigit() }.take(4).toIntOrNull() ?: 0
         val category = extractMeta(body, "類型").ifBlank { extractMeta(body, "分類") }
         val status = extractMeta(body, "狀態")
-        val synopsis = doc.select("p").firstOrNull { it.text().length > 50 && !it.text().contains("導演") }?.text()?.trim() ?: ""
+        // 排除頁尾：沒有簡介的片，整頁最長的段落就是站方的版權聲明。
+        val synopsis = doc.select("p")
+            .firstOrNull { it.text().length > 50 && !it.text().contains("導演") && it.closest("footer") == null }
+            ?.text()?.trim() ?: ""
 
         val groups = when (layout) {
             GimyLayout.CARD -> parseCardRoutes(doc)
