@@ -775,12 +775,13 @@ class VodRepositoryImpl @Inject constructor(
                     StandardCategory.MOVIE, StandardCategory.ANIME,
                     StandardCategory.TAIWAN, StandardCategory.HK,
                     StandardCategory.VARIETY, StandardCategory.DOCUMENTARY,
+                    StandardCategory.AI_DRAMA,
                 )
             )
             categories.map { (typeId, name) ->
                 async {
                     withSourceTimeout(8000, onFailure = { e ->
-                        // 與 movieffm 那組對稱。gimy 是首頁主力（十列），某個分類失敗時
+                        // 與 movieffm 那組對稱。gimy 是首頁主力（十一列），某個分類失敗時
                         // 原本只是安靜地少一列，看不出是逾時、解析掛掉還是站方改版。
                         android.util.Log.w("HomeLoad", "gimy $name($typeId) failed", e)
                         null

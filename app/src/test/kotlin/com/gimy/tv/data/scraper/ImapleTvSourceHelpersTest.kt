@@ -42,6 +42,10 @@ class ImapleTvSourceHelpersTest {
         assertThat(imapleListUrl(base, map.typeIdFor(StandardCategory.ANIME), 1)).isEqualTo("$base/anime?pg=1")
     }
 
+    @Test fun `ai drama uses its own path`() {
+        assertThat(imapleListUrl(base, map.typeIdFor(StandardCategory.AI_DRAMA), 2)).isEqualTo("$base/ai?pg=2")
+    }
+
     @Test fun `an unknown type id is rejected`() {
         assertThrows(ScraperException::class.java) { imapleListUrl(base, 99, 1) }
     }

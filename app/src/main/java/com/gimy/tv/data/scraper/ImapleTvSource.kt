@@ -147,6 +147,7 @@ internal val IMAPLE_CATEGORY_PATHS: Map<StandardCategory, String> = mapOf(
     StandardCategory.JAPANESE to "/series?area=jp",
     StandardCategory.AMERICAN to "/series?area=west",
     StandardCategory.DOCUMENTARY to "/doc",
+    StandardCategory.AI_DRAMA to "/ai",
 )
 
 internal fun imapleListUrl(baseUrl: String, typeId: Int, page: Int): String {

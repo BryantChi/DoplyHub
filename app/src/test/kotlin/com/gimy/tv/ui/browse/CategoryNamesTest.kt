@@ -46,6 +46,14 @@ class CategoryNamesTest {
         assertThat(gimy.documentary).isEqualTo(22)
     }
 
+    /** AI 劇只有 GimyTV（站上叫「AI短劇」）與 Imaple 有；分類頁走 GimyTV，所以一定要看得到。 */
+    @Test
+    fun `AI 劇在有這一區的來源可用，並出現在分類頁`() {
+        assertThat(SourceType.GIMYTV.categoryMap.aiDrama).isEqualTo(38)
+        assertThat(categories.map { it.name }).contains("AI劇")
+        assertThat(browseTitleFor(SourceType.IMAPLE_TV, SourceType.IMAPLE_TV.categoryMap.aiDrama)).isEqualTo("AI劇")
+    }
+
     /** 2026-09-13 實測 gimytv.me/type/30.html 回 404 頁面，留著只會誤導。 */
     @Test
     fun `站方已移除的 typeId 30 不應出現在 gimy 的表裡`() {

@@ -62,6 +62,7 @@ private val categoryOrder: List<Pair<StandardCategory, String>> = listOf(
     StandardCategory.TAIWAN to "🇹🇼",
     StandardCategory.HK to "🇭🇰",
     StandardCategory.DOCUMENTARY to "🎥",
+    StandardCategory.AI_DRAMA to "🤖",
 )
 
 /** 分類瀏覽固定走 GIMYTV（首頁主力來源），其他來源從首頁的「更多來源」列進入。 */

@@ -202,7 +202,7 @@ class HomeViewModel @Inject constructor(
                 if (gimyRows.isNotEmpty()) {
                     // error = null 是必要的：Phase 2 可能已經搶先把「無法載入內容」寫進去了
                     // （它失敗得快，常比這裡早回來），不清掉的話畫面會被錯誤蓋住，
-                    // 即使這 10 列資料已經在手上。
+                    // 即使這 11 列資料已經在手上。
                     _uiState.update { it.copy(isLoading = false, rows = gimyRows, error = null) }
                 } else if (!isRefresh) {
                     // Phase 1 returned nothing — keep loading, let Phase 2 try

@@ -11,7 +11,7 @@ package com.gimy.tv.domain.model
 enum class StandardCategory {
     MOVIE, SERIES, ANIME, VARIETY,
     KOREAN, CHINESE, HK, TAIWAN, JAPANESE, AMERICAN,
-    DOCUMENTARY, ADULT
+    DOCUMENTARY, AI_DRAMA, ADULT
 }
 
 /** One adult typeId on a source, with the user-facing label that distinguishes it.
@@ -37,6 +37,8 @@ data class SiteCategoryMap(
     val american: Int,
     val documentary: Int,
     val adultCategories: List<AdultEntry> = emptyList(),
+    /** AI 生成的短劇。只有部分站台有這一區，所以預設 -1（沒有）。 */
+    val aiDrama: Int = -1,
 ) {
     /** First adult typeId, or -1 if the source has none. Kept for backward compat with
      *  callers that just need a "does this source have any adult content?" check. */
@@ -54,6 +56,7 @@ data class SiteCategoryMap(
         StandardCategory.JAPANESE -> japanese
         StandardCategory.AMERICAN -> american
         StandardCategory.DOCUMENTARY -> documentary
+        StandardCategory.AI_DRAMA -> aiDrama
         StandardCategory.ADULT -> adult
     }
 
@@ -69,6 +72,7 @@ data class SiteCategoryMap(
         japanese -> StandardCategory.JAPANESE
         american -> StandardCategory.AMERICAN
         documentary -> StandardCategory.DOCUMENTARY
+        aiDrama -> StandardCategory.AI_DRAMA
         adult -> if (adult > 0) StandardCategory.ADULT else null
         else -> null
     }
@@ -93,6 +97,7 @@ val StandardCategory.displayName: String get() = when (this) {
     StandardCategory.JAPANESE -> "日劇"
     StandardCategory.AMERICAN -> "美劇"
     StandardCategory.DOCUMENTARY -> "紀錄片"
+    StandardCategory.AI_DRAMA -> "AI劇"
     StandardCategory.ADULT -> "倫理"
 }
 
@@ -104,6 +109,7 @@ val SourceType.categoryMap: SiteCategoryMap get() = when (this) {
         movie = 1, series = 2, variety = 29, anime = 4,
         korean = 20, chinese = 13, hk = 21, taiwan = 14,
         japanese = 15, american = 16, documentary = 22,
+        aiDrama = 38,  // 站上叫「AI短劇」；gitube.tv 沒有這一區（38 回 404）
     )
     SourceType.GIMYMAX -> SiteCategoryMap(
         movie = 1, series = 2, variety = 29, anime = 4,
@@ -143,6 +149,7 @@ val SourceType.categoryMap: SiteCategoryMap get() = when (this) {
         movie = 1, series = 2, variety = 3, anime = 4,
         korean = 5, chinese = 6, hk = 7, taiwan = 8,
         japanese = 9, american = 10, documentary = 11,
+        aiDrama = 12,
     )
     SourceType.MOMOVOD -> SiteCategoryMap(
         movie = 1, series = 2, variety = 3, anime = 4,
