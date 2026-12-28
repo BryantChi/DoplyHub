@@ -1,0 +1,21 @@
+{
+  "app": "Doply Hub",
+  "packageName": "com.gimy.tv",
+  "versionName": "3.1.20",
+  "versionCode": 330,
+  "buildDate": "2026-12-28 13:16:06",
+  "buildTimestamp": "20261228_131606",
+  "git": {
+    "branch": "dev",
+    "commit": "0d685b9"
+  },
+  "apk": {
+    "filename": "DoplyHub-v3.1.20.apk",
+    "size": "5.7M",
+    "sizeBytes": 5979415,
+    "md5": "cb578785a7233f25853b9ab4678cbaf6"
+  },
+  "minSdk": 28,
+  "targetSdk": 35,
+  "supportedDevices": ["phone", "tablet", "tv"]
+}
